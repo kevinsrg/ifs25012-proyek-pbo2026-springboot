@@ -1,0 +1,46 @@
+/* Kursor pointer pada seluruh kontrol interaktif */
+vaadin-button, vaadin-menu-bar-item, vaadin-context-menu-item, vaadin-tab, vaadin-drawer-toggle,
+vaadin-upload-button, vaadin-side-nav-item, vaadin-avatar, vaadin-grid-sorter, a { cursor: pointer; }
+vaadin-button[disabled] { cursor: not-allowed; }
+
+/* Indikator loading global */
+.v-loading-indicator { height: 4px; background: linear-gradient(90deg, #2563EB, #60A5FA);
+  box-shadow: 0 0 10px #2563EB, 0 0 4px #60A5FA; }
+
+.card { background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+
+.app-brand { flex: 1; }
+.app-brand-icon { color: var(--lumo-primary-color); flex-shrink: 0; }
+.app-brand-title { white-space: nowrap; }
+
+.chat-list { flex: 1; width: 100%; max-width: 850px; margin: 0 auto; box-sizing: border-box;
+  overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+  padding: 12px; background-color: #F1F5F9;
+  background-image: radial-gradient(circle, #CBD5E1 1.5px, transparent 1.5px);
+  background-size: 20px 20px; border-radius: 12px; min-height: 0; }
+.msg { max-width: 80%; padding: 8px 12px; border-radius: 12px; display: flex; flex-direction: column;
+  overflow-wrap: anywhere; }
+.msg > span:first-child { white-space: pre-wrap; line-height: 1.4; }
+.msg-time { font-size: 0.7em; opacity: .65; margin-top: 4px; }
+.msg-user { align-self: flex-end; background: #2563EB; color: #fff; }
+.msg-bot { align-self: flex-start; background: #FFFFFF; color: #111827;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .12); }
+
+.quick-replies, .chat-controls { width: 100%; max-width: 850px; margin: 0 auto; box-sizing: border-box; }
+.quick-replies { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.quick-reply { border: 1px solid #CBD5E1; border-radius: 999px; background: #FFFFFF; color: #334155;
+  font-size: .85rem; }
+.quick-reply:hover { background: #F8FAFC; }
+
+@media (max-width: 600px) {
+  .chat-list { padding: 8px; gap: 6px; }
+  .msg { max-width: 92%; }
+  .app-brand-title { font-size: .95em !important; }
+  .quick-replies { gap: 6px; }
+  .quick-reply { font-size: .8rem; }
+  .chat-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "input input" "send clear"; gap: 8px; }
+  .chat-input { grid-area: input; min-width: 0; }
+  .chat-send { grid-area: send; justify-self: end; }
+  .chat-clear { grid-area: clear; justify-self: end; }
+}
