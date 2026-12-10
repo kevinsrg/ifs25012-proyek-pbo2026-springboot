@@ -140,11 +140,12 @@ Proyek memisahkan tanggung jawab antarlapisan agar aturan bisnis tidak bergantun
 Pastikan perangkat sudah memiliki:
 
 - Java Development Kit (JDK) versi 25
-- Apache Maven
 - PostgreSQL versi yang mendukung JDBC PostgreSQL
 - Database `pbo2026_csbot`
 - Browser modern, seperti Google Chrome
 - Google Gemini API key (opsional)
+
+Maven Wrapper (`mvnw`/`mvnw.cmd`) sudah disertakan, sehingga instalasi Maven terpisah tidak diperlukan.
 
 ## Persiapan Database PostgreSQL
 
@@ -235,10 +236,18 @@ Jangan membagikan atau melakukan commit terhadap file `.env`. File ini sudah dic
 
 ## Menjalankan Aplikasi
 
-Jalankan dari direktori root:
+Jalankan dari direktori root menggunakan Maven Wrapper.
+
+Linux/macOS/Jenkins:
 
 ```bash
-mvn spring-boot:run
+./mvnw spring-boot:run
+```
+
+Windows:
+
+```powershell
+.\mvnw.cmd spring-boot:run
 ```
 
 Setelah aplikasi berhasil dijalankan, buka:
@@ -288,8 +297,10 @@ API key tidak boleh ditulis langsung ke source code atau dibagikan melalui repos
 Menjalankan seluruh pengujian Maven:
 
 ```bash
-mvn test
+./mvnw test
 ```
+
+Di Windows, gunakan `.\mvnw.cmd test`.
 
 Pengujian saat ini mencakup:
 
@@ -305,8 +316,10 @@ Pengujian saat ini mencakup:
 Membangun aplikasi beserta frontend production:
 
 ```bash
-mvn -Pproduction clean package
+./mvnw -Pproduction clean package
 ```
+
+Di Windows, gunakan `.\mvnw.cmd -Pproduction clean package`.
 
 Menjalankan file JAR hasil build:
 
