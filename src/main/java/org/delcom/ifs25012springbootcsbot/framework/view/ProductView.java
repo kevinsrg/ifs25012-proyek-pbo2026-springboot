@@ -1,7 +1,6 @@
 package org.delcom.ifs25012springbootcsbot.framework.view;
 
 import org.delcom.ifs25012springbootcsbot.adapter.presenter.ChatPresenter;
-import org.delcom.ifs25012springbootcsbot.adapter.storage.FileStorage;
 import org.delcom.ifs25012springbootcsbot.domain.entity.Product;
 import org.delcom.ifs25012springbootcsbot.domain.entity.Role;
 import org.delcom.ifs25012springbootcsbot.domain.entity.SortOption;
@@ -27,17 +26,44 @@ import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.upload.Upload;
-import com.vaadin.flow.server.streams.UploadHandler;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import java.util.Comparator;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Route(value = "products", layout = MainLayout.class)
-@PageTitle("Produk")
+@PageTitle("Produk - Asisten Virtual Maju Jaya")
 public class ProductView extends VerticalLayout {
+    private static final String ALL_CATEGORIES = "Semua Kategori";
+    private static final List<String> DEMO_CATEGORIES = List.of(
+            "Aksesoris", "Perlengkapan Rumah Tangga", "Alat-Alat Motor");
+    private static final List<GeneratedProduct> DEMO_PRODUCTS = List.of(
+            new GeneratedProduct("Gantungan Kunci Kulit", "Aksesoris", 25000,
+                    "Gantungan kunci kulit untuk aksesori harian", "/images/products/accessories.svg"),
+            new GeneratedProduct("Dompet Kartu Minimalis", "Aksesoris", 42000,
+                    "Dompet kartu ringkas berbahan kulit sintetis", "/images/products/accessories.svg"),
+            new GeneratedProduct("Gelang Stainless", "Aksesoris", 59000,
+                    "Gelang stainless bergaya kasual", "/images/products/accessories.svg"),
+            new GeneratedProduct("Lampu Tidur LED", "Perlengkapan Rumah Tangga", 48000,
+                    "Lampu tidur LED dengan cahaya hangat", "/images/products/household.svg"),
+            new GeneratedProduct("Organizer Dapur", "Perlengkapan Rumah Tangga", 65000,
+                    "Organizer serbaguna untuk perlengkapan dapur", "/images/products/household.svg"),
+            new GeneratedProduct("Rak Bumbu Dapur", "Perlengkapan Rumah Tangga", 87000,
+                    "Rak bumbu untuk menjaga dapur tetap rapi", "/images/products/household.svg"),
+            new GeneratedProduct("Kunci L Set Motor", "Alat-Alat Motor", 52000,
+                    "Set kunci L untuk perawatan dan perbaikan motor", "/images/products/motor-tools.svg"),
+            new GeneratedProduct("Pompa Angin Mini", "Alat-Alat Motor", 92000,
+                    "Pompa angin portabel untuk ban motor", "/images/products/motor-tools.svg"),
+            new GeneratedProduct("Cover Jok Motor", "Alat-Alat Motor", 38000,
+                    "Pelindung jok motor berbahan tahan air", "/images/products/motor-tools.svg")
+    );
     private static final String[] CLOTHING_IMAGES = {
             "von-dutch-olive-shirt.png",
             "von-dutch-navy-shirt.png",
@@ -54,16 +80,15 @@ public class ProductView extends VerticalLayout {
     };
     private final ProductUseCase products;
     private final ChatPresenter presenter;
-    private final FileStorage storage;
     private final Grid<Product> grid = new Grid<>();
     private final TextField search = new TextField();
+    private final ComboBox<String> categoryFilter = new ComboBox<>();
     private final ComboBox<SortOption> sort = new ComboBox<>();
     private boolean admin;
 
-    public ProductView(ProductUseCase products, ChatPresenter presenter, FileStorage storage, IUserRepository users) {
+    public ProductView(ProductUseCase products, ChatPresenter presenter, IUserRepository users) {
         this.products = products;
         this.presenter = presenter;
-        this.storage = storage;
         User user = AuthSession.currentUser(users);
         if (user == null) return;
         admin = user.role() == Role.ADMIN;
@@ -73,38 +98,122 @@ public class ProductView extends VerticalLayout {
         search.setPrefixComponent(VaadinIcon.SEARCH.create());
         search.setValueChangeMode(ValueChangeMode.LAZY);
         search.addValueChangeListener(e -> refresh());
+        categoryFilter.setWidth("220px");
+        categoryFilter.setAllowCustomValue(false);
+        refreshCategories();
+        categoryFilter.addValueChangeListener(e -> refresh());
         sort.setItems(SortOption.values());
         sort.setValue(SortOption.NAME_ASC);
         sort.setAllowCustomValue(false);
         sort.addValueChangeListener(e -> refresh());
-        HorizontalLayout toolbar = new HorizontalLayout(search, sort, new Button("Muat ulang", e -> refresh()));
+        HorizontalLayout toolbar = new HorizontalLayout(
+                search, categoryFilter, sort, new Button("Muat ulang", e -> refresh()));
         toolbar.setAlignItems(FlexComponent.Alignment.END);
         if (admin) {
-            Button add = new Button("Tambah produk", VaadinIcon.PLUS.create(), e -> openForm(null));
+            Button add = new Button("Tambah Produk", VaadinIcon.PLUS.create(), e -> openForm(null));
             add.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            toolbar.add(add);
+            Button generate = new Button("Generate Produk Acak", VaadinIcon.RANDOM.create(),
+                    e -> generateRandomProducts());
+            toolbar.add(add, generate);
         }
 
         grid.addColumn(Product::id).setHeader("ID").setSortable(true).setWidth("80px").setFlexGrow(0);
         grid.addComponentColumn(this::thumb).setHeader("Gambar").setWidth("100px").setFlexGrow(0);
         grid.addColumn(Product::name).setHeader("Nama").setSortable(true);
-        grid.addColumn(Product::category).setHeader("Kategori").setSortable(true);
+        grid.addComponentColumn(this::categoryBadge).setHeader("Kategori")
+                .setComparator(Product::category).setSortable(true);
         grid.addColumn(p -> presenter.rupiah(p.price())).setHeader("Harga")
                 .setComparator(Comparator.comparingLong(Product::price));
-        grid.addColumn(p -> presenter.stock(p.stock())).setHeader("Stok")
+        grid.addComponentColumn(this::stockBadge).setHeader("Stok")
                 .setComparator(Comparator.comparingInt(Product::stock));
-        if (admin) grid.addComponentColumn(this::actions).setHeader("Aksi").setWidth("140px").setFlexGrow(0);
+        if (admin) grid.addComponentColumn(this::actions).setHeader("Aksi").setWidth("200px").setFlexGrow(0);
         add(toolbar, grid);
         setFlexGrow(1, grid);
         refresh();
     }
 
-    private void refresh() { grid.setItems(products.search(search.getValue(), sort.getValue())); }
+    private void refresh() {
+        String category = categoryFilter.getValue();
+        grid.setItems(products.search(search.getValue(),
+                ALL_CATEGORIES.equals(category) ? null : category, sort.getValue()));
+    }
+
+    private void refreshCategories() {
+        String selected = categoryFilter.getValue();
+        List<String> available = products.search("", null).stream()
+                .map(Product::category)
+                .filter(value -> value != null && !value.isBlank())
+                .distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
+        List<String> options = new ArrayList<>();
+        options.add(ALL_CATEGORIES);
+        options.addAll(available);
+        categoryFilter.setItems(options);
+        categoryFilter.setValue(options.contains(selected) ? selected : ALL_CATEGORIES);
+    }
+
+    private Component categoryBadge(Product product) {
+        Span badge = new Span(product.category());
+        badge.getElement().getThemeList().add("badge");
+        badge.getElement().getThemeList().add("contrast");
+        return badge;
+    }
+
+    private void generateRandomProducts() {
+        int count = ThreadLocalRandom.current().nextInt(3, 6);
+        List<GeneratedProduct> candidates = new ArrayList<>(DEMO_PRODUCTS);
+        Collections.shuffle(candidates);
+        List<GeneratedProduct> selected = new ArrayList<>();
+        for (String category : DEMO_CATEGORIES) {
+            candidates.stream()
+                    .filter(product -> product.category().equals(category))
+                    .findFirst()
+                    .ifPresent(selected::add);
+        }
+        for (GeneratedProduct candidate : candidates) {
+            if (selected.size() >= count) break;
+            if (!selected.contains(candidate)) selected.add(candidate);
+        }
+
+        Set<String> existingNames = new HashSet<>();
+        products.search("", null).stream()
+                .map(product -> product.name().toLowerCase(Locale.ROOT))
+                .forEach(existingNames::add);
+        int added = 0;
+        try {
+            for (GeneratedProduct product : selected) {
+                String name = uniqueName(product.name(), existingNames);
+                int stock = ThreadLocalRandom.current().nextInt(0, 31);
+                long price = product.price() + ThreadLocalRandom.current().nextLong(-10000, 10001);
+                products.add(name, product.category(), price, stock, product.description(), product.imagePath());
+                added++;
+            }
+        } catch (DomainException ex) {
+            refreshCategories();
+            refresh();
+            Dialogs.toast(added == 0 ? ex.getMessage()
+                    : added + " produk berhasil ditambahkan sebelum terjadi kesalahan: " + ex.getMessage());
+            return;
+        }
+        search.clear();
+        categoryFilter.setValue(ALL_CATEGORIES);
+        refreshCategories();
+        refresh();
+        Dialogs.toast(added + " produk acak berhasil ditambahkan");
+    }
+
+    private String uniqueName(String baseName, Set<String> existingNames) {
+        String name = baseName;
+        int suffix = 2;
+        while (!existingNames.add(name.toLowerCase(Locale.ROOT))) {
+            name = baseName + " " + suffix++;
+        }
+        return name;
+    }
 
     private Component thumb(Product p) {
-        String url = p.imagePath() == null || p.imagePath().isBlank()
-                ? defaultImage(p)
-                : "/uploads/" + p.imagePath();
+        String url = imageUrl(p);
         Image img = new Image(url, p.name());
         img.setWidth("56px");
         img.setHeight("56px");
@@ -114,7 +223,29 @@ public class ProductView extends VerticalLayout {
         return img;
     }
 
+    private String imageUrl(Product product) {
+        String imagePath = product.imagePath();
+        if (imagePath == null || imagePath.isBlank()) return defaultImage(product);
+        String value = imagePath.trim();
+        if (value.startsWith("/") || value.startsWith("http://") || value.startsWith("https://"))
+            return value;
+        if (value.startsWith("images/")) return "/" + value;
+        if (value.startsWith("uploads/")) return "/" + value;
+        return "/uploads/" + value;
+    }
+
     private String defaultImage(Product product) {
+        String productName = product.name() == null ? "" : product.name().trim().toLowerCase(Locale.ROOT);
+        String productImage = switch (productName) {
+            case "jam tangan digital" -> "casio-digital-silver-watch.png";
+            case "kaos polos cotton" -> "plain-t-shirt.svg";
+            case "kemeja batik pria" -> "batik-shirt.svg";
+            case "sepatu sneakers putih" -> "white-sneaker.svg";
+            case "tas ransel laptop" -> "backpack.svg";
+            default -> null;
+        };
+        if (productImage != null) return "/images/products/" + productImage;
+
         String category = product.category() == null ? "" : product.category().trim().toLowerCase(Locale.ROOT);
         String[] categoryImages = switch (category) {
             case "pakaian" -> CLOTHING_IMAGES;
@@ -133,9 +264,17 @@ public class ProductView extends VerticalLayout {
         return "/images/products/" + image + ".svg";
     }
 
+    private Component stockBadge(Product product) {
+        int stock = product.stock();
+        Span badge = new Span(stock == 0 ? "Habis" : Integer.toString(stock));
+        badge.getElement().getThemeList().add("badge");
+        badge.getElement().getThemeList().add(stock == 0 ? "error" : stock >= 10 ? "success" : "contrast");
+        return badge;
+    }
+
     private Component actions(Product p) {
-        Button edit = new Button(VaadinIcon.EDIT.create(), e -> openForm(p));
-        Button del = new Button(VaadinIcon.TRASH.create(), e -> confirmDelete(p));
+        Button edit = new Button("Edit", VaadinIcon.EDIT.create(), e -> openForm(p));
+        Button del = new Button("Hapus", VaadinIcon.TRASH.create(), e -> confirmDelete(p));
         del.addThemeVariants(ButtonVariant.LUMO_ERROR);
         return new HorizontalLayout(edit, del);
     }
@@ -151,6 +290,7 @@ public class ProductView extends VerticalLayout {
                 products.delete(p.id());
                 Dialogs.toast("Produk dihapus");
                 d.close();
+                refreshCategories();
                 refresh();
             } catch (DomainException ex) {
                 Dialogs.toast(ex.getMessage());
@@ -160,29 +300,25 @@ public class ProductView extends VerticalLayout {
     }
 
     private void openForm(Product existing) {
-        TextField name = new TextField("Nama");
+        TextField name = new TextField("Nama Produk");
         TextField category = new TextField("Kategori");
         NumberField price = new NumberField("Harga (Rp)");
         IntegerField stock = new IntegerField("Stok");
-        TextArea desc = new TextArea("Deskripsi");
-        String[] uploaded = {null};
-        Upload upload = new Upload(UploadHandler.inMemory((meta, data) -> {
-            try {
-                uploaded[0] = storage.save(meta.fileName(), data);
-            } catch (DomainException ex) {
-                Dialogs.toast(ex.getMessage());
-            }
-        }));
-        upload.setMaxFiles(1);
-        upload.setAcceptedFileTypes("image/png", "image/jpeg", "image/gif", "image/webp");
+        TextField image = new TextField("URL/path Gambar");
+        image.setPlaceholder("https://... atau /uploads/gambar.png");
+        TextArea desc = new TextArea("Deskripsi (opsional)");
+        price.setMin(1);
+        price.setStep(1);
+        stock.setMin(0);
         if (existing != null) {
             name.setValue(existing.name());
             category.setValue(existing.category());
             price.setValue((double) existing.price());
             stock.setValue(existing.stock());
+            image.setValue(existing.imagePath() == null ? "" : existing.imagePath());
             desc.setValue(existing.description() == null ? "" : existing.description());
         }
-        VerticalLayout body = new VerticalLayout(name, category, price, stock, desc, new Span("Gambar (opsional)"), upload);
+        VerticalLayout body = new VerticalLayout(name, category, price, stock, image, desc);
         body.setPadding(false);
         Button save = new Button("Simpan");
         save.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
@@ -194,10 +330,14 @@ public class ProductView extends VerticalLayout {
                 if (price.getValue() == null || stock.getValue() == null)
                     throw new ValidationException("Harga dan stok wajib diisi");
                 long pr = Math.round(price.getValue());
-                if (existing == null) products.add(name.getValue(), category.getValue(), pr, stock.getValue(), desc.getValue(), uploaded[0]);
-                else products.update(existing.id(), name.getValue(), category.getValue(), pr, stock.getValue(), desc.getValue(), uploaded[0]);
+                String imagePath = image.getValue().isBlank() ? null : image.getValue().trim();
+                if (existing == null)
+                    products.add(name.getValue(), category.getValue(), pr, stock.getValue(), desc.getValue(), imagePath);
+                else
+                    products.update(existing.id(), name.getValue(), category.getValue(), pr, stock.getValue(), desc.getValue(), imagePath);
                 Dialogs.toast("Produk disimpan");
                 d.close();
+                refreshCategories();
                 refresh();
             } catch (DomainException ex) {
                 Dialogs.toast(ex.getMessage());
@@ -205,4 +345,7 @@ public class ProductView extends VerticalLayout {
         });
         d.open();
     }
+
+    private record GeneratedProduct(String name, String category, long price,
+                                    String description, String imagePath) {}
 }

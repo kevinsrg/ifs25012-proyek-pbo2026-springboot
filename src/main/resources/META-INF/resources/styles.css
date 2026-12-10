@@ -25,6 +25,7 @@ vaadin-button[disabled] { cursor: not-allowed; }
 .msg-user { align-self: flex-end; background: #2563EB; color: #fff; }
 .msg-bot { align-self: flex-start; background: #FFFFFF; color: #111827;
   box-shadow: 0 2px 6px rgba(15, 23, 42, .12); }
+.msg-typing { opacity: .7; font-style: italic; }
 
 .quick-replies, .chat-controls { width: 100%; max-width: 850px; margin: 0 auto; box-sizing: border-box; }
 .quick-replies { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

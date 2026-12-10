@@ -17,20 +17,24 @@ import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 @Route(value = "", layout = MainLayout.class)
-@PageTitle("Customer Service")
+@PageTitle("Obrolan - Asisten Virtual Maju Jaya")
 public class ChatView extends VerticalLayout {
+    private static final Logger log = LoggerFactory.getLogger(ChatView.class);
     private final ChatUseCase chat;
     private final ChatPresenter presenter;
     private final User user;
     private final Div list = new Div();
     private final TextField input = new TextField();
     private final Button send = new Button("Kirim");
+    private final Button clear = new Button("Hapus riwayat");
     private final ProgressBar bar = new ProgressBar();
     private final List<Button> quickReplyButtons = new ArrayList<>();
 
@@ -51,7 +55,7 @@ public class ChatView extends VerticalLayout {
         send.addClickShortcut(Key.ENTER);
         send.addClassName("chat-send");
         send.addClickListener(e -> sendMessage(input.getValue()));
-        Button clear = new Button("Hapus riwayat", e -> {
+        clear.addClickListener(e -> {
             chat.clear(user.id());
             list.removeAll();
             welcome();
@@ -88,6 +92,7 @@ public class ChatView extends VerticalLayout {
         if (question.equals(input.getValue().trim())) input.clear();
         bubble(question, true, presenter.time(LocalDateTime.now()));
         setBusy(true);
+        Div typing = typingIndicator();
         UI ui = UI.getCurrent();
         CompletableFuture.runAsync(() -> {
             String reply;
@@ -95,9 +100,13 @@ public class ChatView extends VerticalLayout {
                 reply = chat.ask(user.id(), question).content();
             } catch (DomainException e) {
                 reply = e.getMessage();
+            } catch (RuntimeException e) {
+                log.error("Gagal memproses pesan obrolan untuk pengguna {}", user.id(), e);
+                reply = "Terjadi kesalahan saat memproses pesan. Silakan coba lagi.";
             }
             String finalReply = reply;
             ui.access(() -> {
+                typing.removeFromParent();
                 bubble(finalReply, false, presenter.time(LocalDateTime.now()));
                 setBusy(false);
                 input.focus();
@@ -109,7 +118,16 @@ public class ChatView extends VerticalLayout {
         bar.setVisible(busy);
         send.setEnabled(!busy);
         input.setEnabled(!busy);
+        clear.setEnabled(!busy);
         quickReplyButtons.forEach(button -> button.setEnabled(!busy));
+    }
+
+    private Div typingIndicator() {
+        Div indicator = new Div(new Span("Asisten sedang mengetik..."));
+        indicator.addClassNames("msg", "msg-bot", "msg-typing");
+        list.add(indicator);
+        scrollToBottom();
+        return indicator;
     }
 
     private void bubble(String text, boolean mine, String time) {
@@ -117,6 +135,10 @@ public class ChatView extends VerticalLayout {
         b.getChildren().skip(1).findFirst().ifPresent(c -> c.getElement().getClassList().add("msg-time"));
         b.addClassNames("msg", mine ? "msg-user" : "msg-bot");
         list.add(b);
-        list.getElement().executeJs("this.scrollTop = this.scrollHeight");
+        scrollToBottom();
+    }
+
+    private void scrollToBottom() {
+        list.getElement().executeJs("requestAnimationFrame(() => { this.scrollTop = this.scrollHeight; })");
     }
 }

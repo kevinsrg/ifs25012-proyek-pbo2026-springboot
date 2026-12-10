@@ -7,6 +7,7 @@ import org.delcom.ifs25012springbootcsbot.domain.exception.EntityNotFoundExcepti
 import org.delcom.ifs25012springbootcsbot.domain.exception.ValidationException;
 import org.delcom.ifs25012springbootcsbot.domain.repository.IProductRepository;
 import java.util.List;
+import java.util.Locale;
 
 public class ProductUseCase {
     private final IProductRepository products;
@@ -37,9 +38,16 @@ public class ProductUseCase {
     }
 
     public List<Product> search(String keyword, SortOption sort) {
-        String k = keyword == null ? "" : keyword.trim().toLowerCase();
+        return search(keyword, null, sort);
+    }
+
+    public List<Product> search(String keyword, String category, SortOption sort) {
+        String k = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+        String c = category == null ? "" : category.trim();
         return products.findAll().stream()
-                .filter(p -> p.name().toLowerCase().contains(k) || p.category().toLowerCase().contains(k))
+                .filter(p -> (p.name().toLowerCase(Locale.ROOT).contains(k)
+                        || p.category().toLowerCase(Locale.ROOT).contains(k))
+                        && (c.isEmpty() || p.category().equalsIgnoreCase(c)))
                 .sorted((sort == null ? SortOption.NAME_ASC : sort).comparator())
                 .toList();
     }

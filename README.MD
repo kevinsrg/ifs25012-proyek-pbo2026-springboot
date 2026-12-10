@@ -1,8 +1,10 @@
-# CS Bot Toko
+# Asisten Virtual Maju Jaya
 
-CS Bot Toko adalah aplikasi customer service berbasis web yang membantu pelanggan mendapatkan informasi produk, harga, stok, pengiriman, serta metode pembayaran secara interaktif. Aplikasi dibangun menggunakan Spring Boot dan Vaadin dengan PostgreSQL sebagai penyimpanan data.
+**Asisten Virtual Maju Jaya** adalah sistem customer service toko berbasis web yang menggabungkan chatbot AI dengan manajemen katalog produk. Pelanggan dapat bertanya tentang nama produk, harga, stok, pengiriman, dan metode pembayaran melalui halaman obrolan. Administrator dapat mengelola produk dan data pengguna melalui antarmuka web.
 
-Jawaban dapat menggunakan Google Gemini melalui Gemini Developer API, tetapi aplikasi tetap memiliki mode demo berbasis kata kunci apabila API key belum diisi sehingga tetap dapat dijalankan untuk keperluan presentasi.
+Konteks katalog, termasuk harga dan jumlah stok, dibaca langsung dari repository setiap kali chatbot menjawab. Aplikasi menggunakan Google Gemini melalui Gemini Developer API jika `GEMINI_API_KEY` tersedia. Jika tidak, aplikasi tetap dapat dijalankan dalam mode demo berbasis aturan/kata kunci.
+
+Proyek ini dibuat sebagai **Proyek UAS Pemrograman Berorientasi Objek (PBO)**.
 
 ## Identitas Pengembang
 
@@ -20,15 +22,17 @@ Jawaban dapat menggunakan Google Gemini melalui Gemini Developer API, tetapi apl
 | Java 25 | Bahasa pemrograman utama |
 | Spring Boot 4.1.2 | Framework backend dan dependency injection |
 | Spring Boot JDBC | Akses database melalui `JdbcTemplate` |
-| Vaadin 25.3.4 | Framework UI Java berbasis komponen web |
+| Vaadin Flow 25.3.4 | Framework UI Java berbasis komponen web |
 | Vaadin Spring Boot Starter | Integrasi Vaadin dengan Spring Boot |
-| PostgreSQL Driver | Driver JDBC untuk database PostgreSQL |
-| H2 Database | Database untuk pengujian |
+| PostgreSQL JDBC Driver | Koneksi database PostgreSQL saat aplikasi berjalan |
+| H2 Database | Database in-memory untuk pengujian (`test` scope) |
 | Jackson Databind | Pemrosesan data JSON |
 | Spring Boot DevTools | Reload aplikasi saat pengembangan |
-| Google Gemini Developer API | Sumber jawaban AI pada chat customer service |
+| Google Gemini Developer API | Penyedia jawaban AI melalui HTTP API |
 | Maven | Build tool dan pengelola dependency |
-| JUnit 5 / Spring Boot Test | Pengujian unit dan integrasi |
+| JUnit 5, Mockito, Spring Boot Test | Pengujian unit dan integrasi |
+
+Versi Java dan dependency utama mengikuti `pom.xml`: Java 25, Spring Boot 4.1.2, serta Vaadin 25.3.4. Proyek menggunakan JDBC (`JdbcTemplate`), bukan JPA/Hibernate.
 
 ## Fitur Utama
 
@@ -46,17 +50,20 @@ Jawaban dapat menggunakan Google Gemini melalui Gemini Developer API, tetapi apl
 - Riwayat chat disimpan untuk setiap pengguna.
 - Pertanyaan dibatasi maksimal 500 karakter.
 - Tombol jawaban cepat untuk daftar produk, pengiriman, dan pembayaran.
-- Loading indicator saat jawaban AI diproses.
-- AI menerima konteks katalog produk dan kebijakan toko dari database.
+- Indikator “Asisten sedang mengetik...” dan scroll otomatis saat pesan baru masuk.
+- AI menerima katalog produk, harga, dan stok terbaru dari repository pada setiap pertanyaan; kebijakan toko disertakan dalam konteks sistem.
 - Mode demo otomatis aktif jika `GEMINI_API_KEY` kosong.
 
 ### Manajemen Produk
 - Menampilkan daftar, pencarian, dan pengurutan produk.
 - Pengurutan berdasarkan nama, harga, atau stok.
-- Admin dapat menambah, mengubah, menghapus, dan mengunggah gambar produk.
+- Admin dapat menambah, mengubah, dan menghapus produk melalui dialog; penghapusan meminta konfirmasi.
+- Data produk mencakup nama, kategori, harga, stok, deskripsi, serta URL/path gambar.
+- Katalog awal otomatis menyediakan 20 produk dalam kategori Aksesoris, Perlengkapan Rumah Tangga, Alat-Alat Motor, Pakaian, dan Elektronik jika database produk masih kosong.
+- Filter kategori dapat dipakai bersamaan dengan pencarian teks dan pengurutan; admin juga dapat membuat 3–5 produk demo acak dari toolbar.
+- Indikator stok menggunakan badge warna: hijau untuk stok minimal 10, contrast untuk stok 1–9, dan merah “Habis” untuk stok 0.
 - Pengguna biasa dapat melihat katalog produk.
-- Gambar produk dari unggahan tersimpan pada direktori `uploads/`.
-- Menyediakan gambar bawaan berdasarkan kategori ketika gambar produk belum diunggah.
+- Gambar dapat merujuk ke URL web atau path aplikasi. Produk tanpa gambar khusus menggunakan gambar bawaan yang sesuai.
 
 ### Administrasi
 - Admin dapat melihat daftar seluruh pengguna beserta role-nya.
@@ -65,20 +72,29 @@ Jawaban dapat menggunakan Google Gemini melalui Gemini Developer API, tetapi apl
 
 ## Arsitektur
 
-Proyek menerapkan pemisahan tanggung jawab dengan pendekatan berlapis:
+Proyek memisahkan tanggung jawab antarlapisan agar aturan bisnis tidak bergantung langsung pada tampilan atau teknologi database:
 
-- `framework`: Route, tampilan Vaadin, autentikasi session, dan integrasi UI.
-- `usecase`: Logika aplikasi, validasi, dan orkestrasi proses.
-- `domain`: Entity, interface repository/gateway, enum, serta exception.
-- `adapter`: Implementasi repository JDBC, gateway Gemini/demo, penyimpanan file, dan presenter.
-- `config`: Wiring dependency Spring dan seed data awal.
+- **Model/Entity — `domain.entity`**: `Product`, `User`, `ChatMessage`, dan enum terkait merepresentasikan data inti domain. Entity menggunakan `record` untuk menyimpan data secara ringkas dan immutable.
+- **Repository — `domain.repository`**: interface `IRepository`, `IProductRepository`, `IUserRepository`, dan `IChatRepository` mendefinisikan kontrak akses data. Implementasi JDBC berada di `adapter.repository`, misalnya `JdbcProductRepository`.
+- **Service/Logika aplikasi — `usecase`**: `ProductUseCase`, `UserUseCase`, `AuthUseCase`, dan `ChatUseCase` mengatur validasi serta alur bisnis dengan menggunakan kontrak repository.
+- **Gateway AI — `domain.gateway` dan `adapter.ai`**: `IAiGateway` menjadi abstraksi layanan AI; `GeminiAiGateway` mengakses Gemini dan `RuleBasedAiGateway` menjadi alternatif mode demo.
+- **UI Views — `framework.view`**: `ChatView`, `ProductView`, `LoginView`, `ProfileView`, dan view lain membangun antarmuka Vaadin Flow. `MainLayout` menyediakan layout dan navigasi aplikasi.
+- **Konfigurasi — `config`**: `AppConfig` menyusun dependency Spring dan data awal. `DotEnv` memuat konfigurasi dari file `.env`.
+
+### Penerapan Konsep PBO
+
+- **Abstraksi**: interface repository dan `IAiGateway` menyembunyikan detail penyimpanan maupun penyedia AI dari use case.
+- **Enkapsulasi**: tanggung jawab validasi dan aturan bisnis diletakkan di kelas use case; akses database ditangani repository JDBC.
+- **Pewarisan**: halaman Vaadin mewarisi komponen/layout Vaadin, misalnya `ChatView` dan `ProductView` dari `VerticalLayout`.
+- **Polimorfisme**: `GeminiAiGateway` dan `RuleBasedAiGateway` dapat digunakan melalui kontrak `IAiGateway` yang sama.
+- **Komposisi dan dependency injection**: use case disusun dengan repository/gateway yang dibutuhkan dan dependency dirangkai oleh Spring.
 
 ## Struktur Direktori
 
 ```text
 .
 ├── pom.xml
-├── README.md
+├── README.MD
 ├── .env.example
 ├── .gitignore
 ├── Jenkinsfile
@@ -90,12 +106,24 @@ Proyek menerapkan pemisahan tanggung jawab dengan pendekatan berlapis:
 │   │   │   ├── DotEnv.java
 │   │   │   ├── config/
 │   │   │   ├── domain/
+│   │   │   │   ├── entity/
+│   │   │   │   ├── repository/
+│   │   │   │   ├── gateway/
+│   │   │   │   └── exception/
 │   │   │   ├── usecase/
 │   │   │   ├── adapter/
+│   │   │   │   ├── repository/
+│   │   │   │   ├── ai/
+│   │   │   │   ├── presenter/
+│   │   │   │   └── storage/
 │   │   │   └── framework/
+│   │   │       ├── view/
+│   │   │       └── auth/
 │   │   ├── resources/
 │   │   │   ├── application.yaml
 │   │   │   └── META-INF/resources/
+│   │   │       ├── images/
+│   │   │       └── styles.css
 │   │   └── frontend/
 │   │       └── generated/
 │   └── test/
@@ -156,6 +184,8 @@ Linux/macOS atau Git Bash:
 cp .env.example .env
 ```
 
+Setelah file disalin, buka `.env` dan isi `GEMINI_API_KEY` dengan API key dari Google AI Studio. Biarkan nilainya kosong untuk menggunakan mode demo tanpa Gemini.
+
 3. Isi nilai pada `.env` sesuai PostgreSQL lokal:
 
 ```dotenv
@@ -196,6 +226,8 @@ Variabel `.env` yang digunakan aplikasi:
 | `GEMINI_API_KEY` | API key Gemini; kosongkan untuk mode demo |
 | `AI_MODEL` | Nama model Gemini |
 
+Untuk mengaktifkan Gemini, isi `GEMINI_API_KEY` dengan API key dari Google AI Studio. Jika ingin menjalankan mode demo, biarkan nilainya kosong. `DotEnv` memuat `.env` dari direktori kerja saat aplikasi dimulai; environment variable yang sudah tersedia di sistem tetap diprioritaskan.
+
 Jangan membagikan atau melakukan commit terhadap file `.env`. File ini sudah dicantumkan dalam `.gitignore`.
 
 ## Menjalankan Aplikasi
@@ -221,6 +253,7 @@ Login administrator bawaan:
 | `admin` | `admin` |
 
 Nilai tersebut dapat diubah melalui variabel `ROOT_USERNAME` dan `ROOT_PASSWORD` pada `.env` sebelum akun awal dibuat.
+Ganti kredensial bawaan sebelum aplikasi digunakan di lingkungan selain lokal/demo.
 
 ## Mode Demo dan Gemini
 
@@ -259,7 +292,10 @@ Pengujian saat ini mencakup:
 
 - `AppTest`
 - `ChatUseCaseTest`
+- `ProductUseCaseTest`
 - `GeminiAiGatewayTest`
+
+`ChatUseCaseTest` juga memverifikasi bahwa konteks pertanyaan berikutnya memakai jumlah stok terbaru dari repository.
 
 ## Build Production
 
