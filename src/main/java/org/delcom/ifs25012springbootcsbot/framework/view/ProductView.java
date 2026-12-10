@@ -44,25 +44,34 @@ public class ProductView extends VerticalLayout {
     private static final String ALL_CATEGORIES = "Semua Kategori";
     private static final List<String> DEMO_CATEGORIES = List.of(
             "Aksesoris", "Perlengkapan Rumah Tangga", "Alat-Alat Motor");
+    private static final Set<String> LEGACY_PRODUCT_IMAGES = Set.of(
+            "accessories.svg", "alexandre-christie-black-rose-watch.png",
+            "alexandre-christie-black-steel-watch.png", "alexandre-christie-pink-watch.png",
+            "backpack.svg", "bag.svg", "batik-shirt.svg", "casio-digital-silver-watch.png",
+            "casio-g-shock-black-watch.png", "clothing.svg", "electronics.svg", "general.svg",
+            "household.svg", "motor-tools.svg", "plain-t-shirt.svg", "shoes.svg",
+            "uniqlo-beige-shirt.png", "uniqlo-striped-shirt.png", "von-dutch-black-shirt.png",
+            "von-dutch-navy-shirt.png", "von-dutch-olive-shirt.png", "watch.svg",
+            "white-sneaker.svg");
     private static final List<GeneratedProduct> DEMO_PRODUCTS = List.of(
-            new GeneratedProduct("Gantungan Kunci Kulit", "Aksesoris", 25000,
-                    "Gantungan kunci kulit untuk aksesori harian", "/images/products/accessories.svg"),
-            new GeneratedProduct("Dompet Kartu Minimalis", "Aksesoris", 42000,
-                    "Dompet kartu ringkas berbahan kulit sintetis", "/images/products/accessories.svg"),
-            new GeneratedProduct("Gelang Stainless", "Aksesoris", 59000,
-                    "Gelang stainless bergaya kasual", "/images/products/accessories.svg"),
+            new GeneratedProduct("Dompet Kartu Kulit", "Aksesoris", 25000,
+                    "Dompet kartu kulit sintetis untuk aksesori harian", "/images/products/wallet.jpg"),
+            new GeneratedProduct("Kacamata Hitam", "Aksesoris", 42000,
+                    "Kacamata hitam bergaya kasual", "/images/products/sunglasses.jpg"),
+            new GeneratedProduct("Tas Selempang Wanita", "Aksesoris", 59000,
+                    "Tas selempang ringan untuk aktivitas harian", "/images/products/crossbody-bag.jpg"),
             new GeneratedProduct("Lampu Tidur LED", "Perlengkapan Rumah Tangga", 48000,
-                    "Lampu tidur LED dengan cahaya hangat", "/images/products/household.svg"),
+                    "Lampu tidur LED dengan cahaya hangat", "/images/products/desk-lamp.jpg"),
             new GeneratedProduct("Organizer Dapur", "Perlengkapan Rumah Tangga", 65000,
-                    "Organizer serbaguna untuk perlengkapan dapur", "/images/products/household.svg"),
+                    "Organizer serbaguna untuk perlengkapan dapur", "/images/products/storage-shelf.jpg"),
             new GeneratedProduct("Rak Bumbu Dapur", "Perlengkapan Rumah Tangga", 87000,
-                    "Rak bumbu untuk menjaga dapur tetap rapi", "/images/products/household.svg"),
+                    "Rak bumbu untuk menjaga dapur tetap rapi", "/images/products/storage-shelf.jpg"),
             new GeneratedProduct("Kunci L Set Motor", "Alat-Alat Motor", 52000,
-                    "Set kunci L untuk perawatan dan perbaikan motor", "/images/products/motor-tools.svg"),
+                    "Set kunci L untuk perawatan dan perbaikan motor", "/images/products/wrench-set.jpg"),
             new GeneratedProduct("Pompa Angin Mini", "Alat-Alat Motor", 92000,
-                    "Pompa angin portabel untuk ban motor", "/images/products/motor-tools.svg"),
-            new GeneratedProduct("Cover Jok Motor", "Alat-Alat Motor", 38000,
-                    "Pelindung jok motor berbahan tahan air", "/images/products/motor-tools.svg")
+                    "Pompa angin portabel untuk ban motor", "/images/products/portable-air-pump.jpg"),
+            new GeneratedProduct("Sarung Tangan Motor", "Alat-Alat Motor", 38000,
+                    "Sarung tangan berkendara dengan grip anti slip", "/images/products/motorcycle-gloves.jpg")
     );
     private static final String[] CLOTHING_IMAGES = {
             "von-dutch-olive-shirt.png",
@@ -161,7 +170,7 @@ public class ProductView extends VerticalLayout {
     }
 
     private void generateRandomProducts() {
-        int count = ThreadLocalRandom.current().nextInt(3, 6);
+        int count = 3;
         List<GeneratedProduct> candidates = new ArrayList<>(DEMO_PRODUCTS);
         Collections.shuffle(candidates);
         List<GeneratedProduct> selected = new ArrayList<>();
@@ -227,48 +236,73 @@ public class ProductView extends VerticalLayout {
         String imagePath = product.imagePath();
         if (imagePath == null || imagePath.isBlank()) return defaultImage(product);
         String value = imagePath.trim();
-        if (value.startsWith("/") || value.startsWith("http://") || value.startsWith("https://"))
-            return value;
-        if (value.startsWith("images/")) return "/" + value;
-        if (value.startsWith("uploads/")) return "/" + value;
+        if (value.startsWith("http://") || value.startsWith("https://")) return value;
+        String normalized = value.startsWith("/") ? value.substring(1) : value;
+        if (normalized.startsWith("uploads/")) return "/" + normalized;
+        if (normalized.startsWith("images/products/")) {
+            String filename = normalized.substring("images/products/".length());
+            if (LEGACY_PRODUCT_IMAGES.contains(filename)) return defaultImage(product);
+            return "/" + normalized;
+        }
+        if (value.startsWith("/")) return value;
+        if (normalized.startsWith("images/")) return "/" + normalized;
         return "/uploads/" + value;
     }
 
     private String defaultImage(Product product) {
         String productName = product.name() == null ? "" : product.name().trim().toLowerCase(Locale.ROOT);
         String productImage = switch (productName) {
-            case "jam tangan digital" -> "casio-digital-silver-watch.png";
-            case "kaos polos cotton" -> "plain-t-shirt.svg";
-            case "kemeja batik pria" -> "batik-shirt.svg";
-            case "sepatu sneakers putih" -> "white-sneaker.svg";
-            case "tas ransel laptop" -> "backpack.svg";
+            case "jam tangan digital" -> "digital-watch.jpg";
+            case "dompet kartu kulit", "dompet kartu minimalis", "gantungan kunci kulit" -> "wallet.jpg";
+            case "kacamata hitam", "kacamata hitam polarized" -> "sunglasses.jpg";
+            case "tas selempang wanita" -> "crossbody-bag.jpg";
+            case "lampu meja led", "lampu tidur led" -> "desk-lamp.jpg";
+            case "rak serbaguna minimalis", "organizer dapur" -> "storage-shelf.jpg";
+            case "set alat makan 24 pcs", "rak bumbu dapur" -> "cutlery-set.jpg";
+            case "botol minum stainless 750ml" -> "stainless-bottle.jpg";
+            case "kunci pas set 8-19mm", "kunci l set motor" -> "wrench-set.jpg";
+            case "pompa angin portable", "pompa angin mini" -> "portable-air-pump.jpg";
+            case "sarung tangan motor", "sarung tangan motor anti slip" -> "motorcycle-gloves.jpg";
+            case "helm half face sni" -> "motorcycle-helmet.jpg";
+            case "kaos polos cotton" -> "plain-cotton-tshirt.jpg";
+            case "kemeja batik pria" -> "batik-shirt.jpg";
+            case "kaos grafis unisex" -> "graphic-tshirt.png";
+            case "kemeja kasual lengan pendek" -> "casual-shirt.jpg";
+            case "earphone bluetooth tws" -> "bluetooth-earbuds.jpg";
+            case "power bank 10000mah" -> "power-bank.jpg";
+            case "keyboard mechanical rgb" -> "mechanical-keyboard.jpg";
+            case "mouse wireless 2.4ghz" -> "wireless-mouse.jpg";
+            case "sepatu sneakers putih" -> "white-sneakers.jpg";
+            case "tas ransel laptop" -> "laptop-backpack.jpg";
             default -> null;
         };
         if (productImage != null) return "/images/products/" + productImage;
 
         String category = product.category() == null ? "" : product.category().trim().toLowerCase(Locale.ROOT);
-        String[] categoryImages = switch (category) {
-            case "pakaian" -> CLOTHING_IMAGES;
-            case "aksesoris", "jam tangan" -> WATCH_IMAGES;
-            default -> null;
-        };
-        if (categoryImages != null) {
-            int imageIndex = Math.floorMod(product.id() == null ? 0 : product.id() - 1, categoryImages.length);
-            return "/images/products/" + categoryImages[imageIndex];
-        }
         String image = switch (category) {
-            case "sepatu" -> "shoes";
-            case "tas" -> "bag";
-            default -> "general";
+            case "aksesoris", "jam tangan" -> "wallet.jpg";
+            case "perlengkapan rumah tangga" -> "desk-lamp.jpg";
+            case "alat-alat motor" -> "wrench-set.jpg";
+            case "pakaian" -> "plain-cotton-tshirt.jpg";
+            case "elektronik" -> "bluetooth-earbuds.jpg";
+            case "sepatu" -> "white-sneakers.jpg";
+            case "tas" -> "laptop-backpack.jpg";
+            default -> "storage-shelf.jpg";
         };
-        return "/images/products/" + image + ".svg";
+        return "/images/products/" + image;
     }
 
     private Component stockBadge(Product product) {
         int stock = product.stock();
         Span badge = new Span(stock == 0 ? "Habis" : Integer.toString(stock));
         badge.getElement().getThemeList().add("badge");
-        badge.getElement().getThemeList().add(stock == 0 ? "error" : stock >= 10 ? "success" : "contrast");
+        if (stock == 0) {
+            badge.getElement().getThemeList().add("error");
+        } else if (stock >= 10) {
+            badge.getElement().getThemeList().add("success");
+        } else {
+            badge.addClassName("stock-warning");
+        }
         return badge;
     }
 

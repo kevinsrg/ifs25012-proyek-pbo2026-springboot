@@ -59,11 +59,12 @@ Versi Java dan dependency utama mengikuti `pom.xml`: Java 25, Spring Boot 4.1.2,
 - Pengurutan berdasarkan nama, harga, atau stok.
 - Admin dapat menambah, mengubah, dan menghapus produk melalui dialog; penghapusan meminta konfirmasi.
 - Data produk mencakup nama, kategori, harga, stok, deskripsi, serta URL/path gambar.
-- Katalog awal otomatis menyediakan 20 produk dalam kategori Aksesoris, Perlengkapan Rumah Tangga, Alat-Alat Motor, Pakaian, dan Elektronik jika database produk masih kosong.
-- Filter kategori dapat dipakai bersamaan dengan pencarian teks dan pengurutan; admin juga dapat membuat 3–5 produk demo acak dari toolbar.
-- Indikator stok menggunakan badge warna: hijau untuk stok minimal 10, contrast untuk stok 1–9, dan merah “Habis” untuk stok 0.
+- Seeder memastikan 20 produk contoh tersedia dalam kategori Aksesoris, Perlengkapan Rumah Tangga, Alat-Alat Motor, Pakaian, dan Elektronik; produk yang sudah ada tidak ditambahkan ulang.
+- Filter kategori dapat dipakai bersamaan dengan pencarian teks dan pengurutan; admin juga dapat membuat tiga produk demo acak dari toolbar.
+- Indikator stok menggunakan badge warna: hijau untuk stok minimal 10, kuning/oranye untuk stok 1–9, dan merah “Habis” untuk stok 0.
 - Pengguna biasa dapat melihat katalog produk.
 - Gambar dapat merujuk ke URL web atau path aplikasi. Produk tanpa gambar khusus menggunakan gambar bawaan yang sesuai.
+- Foto katalog disimpan sebagai aset lokal; daftar sumber dan lisensinya tersedia di [PRODUCT_IMAGE_SOURCES.md](./PRODUCT_IMAGE_SOURCES.md).
 
 ### Administrasi
 - Admin dapat melihat daftar seluruh pengguna beserta role-nya.
@@ -95,6 +96,7 @@ Proyek memisahkan tanggung jawab antarlapisan agar aturan bisnis tidak bergantun
 .
 ├── pom.xml
 ├── README.MD
+├── PRODUCT_IMAGE_SOURCES.md
 ├── .env.example
 ├── .gitignore
 ├── Jenkinsfile
@@ -123,6 +125,7 @@ Proyek memisahkan tanggung jawab antarlapisan agar aturan bisnis tidak bergantun
 │   │   │   ├── application.yaml
 │   │   │   └── META-INF/resources/
 │   │   │       ├── images/
+│   │   │       │   └── products/
 │   │   │       └── styles.css
 │   │   └── frontend/
 │   │       └── generated/

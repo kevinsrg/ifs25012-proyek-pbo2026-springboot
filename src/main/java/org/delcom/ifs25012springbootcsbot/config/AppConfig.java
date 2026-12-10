@@ -44,13 +44,13 @@ public class AppConfig {
         return new ChatUseCase(c, p, ai, store);
     }
 
-    @Bean public ApplicationRunner seedData(AuthUseCase auth, ProductUseCase products,
+    @Bean public ApplicationRunner seedData(AuthUseCase auth, ProductUseCase products, IProductRepository productRepository,
                                             @Value("${app.root-username}") String u,
                                             @Value("${app.root-password}") String p) {
         return args -> {
             auth.ensureRootAdmin(u, p);
-            if (products.search("", null).isEmpty()) {
-                for (SeedProduct product : initialProducts()) {
+            for (SeedProduct product : initialProducts()) {
+                if (!productRepository.existsByName(product.name())) {
                     products.add(product.name(), product.category(), product.price(), product.stock(),
                             product.description(), product.imagePath());
                 }
@@ -61,49 +61,49 @@ public class AppConfig {
     private static List<SeedProduct> initialProducts() {
         return List.of(
                 new SeedProduct("Jam Tangan Digital", "Aksesoris", 120000, 12,
-                        "Tahan cipratan air, garansi 1 bulan", "/images/products/casio-digital-silver-watch.png"),
+                        "Tahan cipratan air, garansi 1 bulan", "/images/products/digital-watch.jpg"),
                 new SeedProduct("Dompet Kartu Kulit", "Aksesoris", 45000, 25,
-                        "Dompet kartu kulit sintetis, 6 slot", "/images/products/accessories.svg"),
+                        "Dompet kartu kulit sintetis, 6 slot", "/images/products/wallet.jpg"),
                 new SeedProduct("Kacamata Hitam Polarized", "Aksesoris", 85000, 7,
-                        "Lensa polarized dengan perlindungan UV", "/images/products/accessories.svg"),
+                        "Lensa polarized dengan perlindungan UV", "/images/products/sunglasses.jpg"),
                 new SeedProduct("Tas Selempang Wanita", "Aksesoris", 99000, 0,
-                        "Tas selempang ringan untuk aktivitas harian", "/images/products/bag.svg"),
+                        "Tas selempang ringan untuk aktivitas harian", "/images/products/crossbody-bag.jpg"),
 
                 new SeedProduct("Lampu Meja LED", "Perlengkapan Rumah Tangga", 75000, 18,
-                        "Lampu meja LED hemat energi dengan tiga tingkat cahaya", "/images/products/household.svg"),
+                        "Lampu meja LED hemat energi dengan tiga tingkat cahaya", "/images/products/desk-lamp.jpg"),
                 new SeedProduct("Rak Serbaguna Minimalis", "Perlengkapan Rumah Tangga", 185000, 4,
-                        "Rak susun untuk penyimpanan rumah", "/images/products/household.svg"),
+                        "Rak susun untuk penyimpanan rumah", "/images/products/storage-shelf.jpg"),
                 new SeedProduct("Set Alat Makan 24 Pcs", "Perlengkapan Rumah Tangga", 110000, 10,
-                        "Set alat makan stainless untuk enam orang", "/images/products/household.svg"),
+                        "Set alat makan stainless untuk enam orang", "/images/products/cutlery-set.jpg"),
                 new SeedProduct("Botol Minum Stainless 750ml", "Perlengkapan Rumah Tangga", 68000, 0,
-                        "Botol minum insulated kapasitas 750 ml", "/images/products/household.svg"),
+                        "Botol minum insulated kapasitas 750 ml", "/images/products/stainless-bottle.jpg"),
 
                 new SeedProduct("Kunci Pas Set 8-19mm", "Alat-Alat Motor", 95000, 14,
-                        "Satu set kunci pas untuk perawatan motor", "/images/products/motor-tools.svg"),
+                        "Satu set kunci pas untuk perawatan motor", "/images/products/wrench-set.jpg"),
                 new SeedProduct("Pompa Angin Portable", "Alat-Alat Motor", 135000, 6,
-                        "Pompa angin mini dengan konektor universal", "/images/products/motor-tools.svg"),
+                        "Pompa angin mini dengan konektor universal", "/images/products/portable-air-pump.jpg"),
                 new SeedProduct("Sarung Tangan Motor Anti Slip", "Alat-Alat Motor", 55000, 0,
-                        "Sarung tangan berkendara dengan grip anti slip", "/images/products/motor-tools.svg"),
+                        "Sarung tangan berkendara dengan grip anti slip", "/images/products/motorcycle-gloves.jpg"),
                 new SeedProduct("Helm Half Face SNI", "Alat-Alat Motor", 275000, 9,
-                        "Helm half face berstandar SNI", "/images/products/motor-tools.svg"),
+                        "Helm half face berstandar SNI", "/images/products/motorcycle-helmet.jpg"),
 
                 new SeedProduct("Kaos Polos Cotton", "Pakaian", 65000, 50,
-                        "Kaos katun polos, pilihan warna hitam, putih, dan navy", "/images/products/plain-t-shirt.svg"),
+                        "Kaos katun polos, pilihan warna hitam, putih, dan navy", "/images/products/plain-cotton-tshirt.jpg"),
                 new SeedProduct("Kemeja Batik Pria", "Pakaian", 150000, 20,
-                        "Batik katun, ukuran M-XXL", "/images/products/batik-shirt.svg"),
+                        "Batik katun, ukuran M-XXL", "/images/products/batik-shirt.jpg"),
                 new SeedProduct("Kaos Grafis Unisex", "Pakaian", 79000, 3,
-                        "Kaos katun unisex dengan desain kasual", "/images/products/von-dutch-black-shirt.png"),
+                        "Kaos katun unisex dengan desain kasual", "/images/products/graphic-tshirt.png"),
                 new SeedProduct("Kemeja Kasual Lengan Pendek", "Pakaian", 125000, 11,
-                        "Kemeja kasual bahan ringan untuk penggunaan harian", "/images/products/uniqlo-beige-shirt.png"),
+                        "Kemeja kasual bahan ringan untuk penggunaan harian", "/images/products/casual-shirt.jpg"),
 
                 new SeedProduct("Earphone Bluetooth TWS", "Elektronik", 225000, 13,
-                        "Earphone nirkabel dengan charging case", "/images/products/electronics.svg"),
+                        "Earphone nirkabel dengan charging case", "/images/products/bluetooth-earbuds.jpg"),
                 new SeedProduct("Power Bank 10000mAh", "Elektronik", 189000, 5,
-                        "Power bank dengan dua port pengisian", "/images/products/electronics.svg"),
+                        "Power bank dengan dua port pengisian", "/images/products/power-bank.jpg"),
                 new SeedProduct("Keyboard Mechanical RGB", "Elektronik", 425000, 0,
-                        "Keyboard mechanical dengan lampu RGB", "/images/products/electronics.svg"),
+                        "Keyboard mechanical dengan lampu RGB", "/images/products/mechanical-keyboard.jpg"),
                 new SeedProduct("Mouse Wireless 2.4GHz", "Elektronik", 99000, 22,
-                        "Mouse wireless dengan receiver USB", "/images/products/electronics.svg")
+                        "Mouse wireless dengan receiver USB", "/images/products/wireless-mouse.jpg")
         );
     }
 

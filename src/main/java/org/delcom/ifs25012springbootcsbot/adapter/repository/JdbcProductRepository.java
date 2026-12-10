@@ -29,6 +29,12 @@ public class JdbcProductRepository implements IProductRepository {
     @Override public Optional<Product> findById(Integer id) {
         return jdbc.query("SELECT * FROM products WHERE id=?", MAP, id).stream().findFirst();
     }
+    @Override public boolean existsByName(String name) {
+        Boolean exists = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM products WHERE LOWER(name)=LOWER(?))",
+                Boolean.class, name);
+        return Boolean.TRUE.equals(exists);
+    }
     @Override public List<Product> findAll() { return jdbc.query("SELECT * FROM products ORDER BY id", MAP); }
     @Override public void deleteById(Integer id) { jdbc.update("DELETE FROM products WHERE id=?", id); }
 }
