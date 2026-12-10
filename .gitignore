@@ -16,6 +16,7 @@ package-lock.json
 yarn.lock
 bun.lockb
 .vaadin/
+.m2/
 *.mv.db
 *.trace.db
 *.log
