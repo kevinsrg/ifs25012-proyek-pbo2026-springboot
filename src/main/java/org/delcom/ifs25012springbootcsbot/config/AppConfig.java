@@ -15,6 +15,7 @@ import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import com.zaxxer.hikari.HikariDataSource;
@@ -30,18 +31,27 @@ public class AppConfig {
     @Bean
     @Profile("!test")
     public DataSource dataSource(
+            @Value("${DB_URL:}") String configuredDatabaseUrl,
             @Value("${DB_HOST:localhost}") String configuredHost,
             @Value("${DB_PORT:5432}") String configuredPort,
             @Value("${DB_NAME:${DB_DATABASE:pbo2026_csbot}}") String configuredDatabase,
             @Value("${DB_DATABASE:pbo2026_csbot}") String databaseAlias,
-            @Value("${DB_USERNAME:${DB_USER:postgres}}") String configuredUsername,
-            @Value("${DB_USER:postgres}") String usernameAlias,
-            @Value("${DB_PASSWORD:postgres}") String configuredPassword) {
+            @Value("${DB_USERNAME:}") String configuredUsername,
+            @Value("${DB_USER:}") String usernameAlias,
+            @Value("${DB_PASSWORD:}") String configuredPassword,
+            Environment environment) {
+        String configuredUrl = firstNonBlank(configuredDatabaseUrl);
+        if (configuredUrl != null) {
+            boolean h2Url = configuredUrl.regionMatches(true, 0, "jdbc:h2:", 0, "jdbc:h2:".length());
+            String username = firstNonBlank(configuredUsername, usernameAlias, h2Url ? "sa" : "postgres");
+            String password = passwordOrDefault(configuredPassword, environment, h2Url ? "" : "postgres");
+            return createDataSource(configuredUrl, username, password);
+        }
+
         String database = requiredConfigurationValue(
                 configuredDatabase, databaseAlias, "DB_NAME", "DB_DATABASE");
-        String username = requiredConfigurationValue(
-                configuredUsername, usernameAlias, "DB_USERNAME", "DB_USER");
-        String password = firstNonBlank(configuredPassword);
+        String username = firstNonBlank(configuredUsername, usernameAlias, "postgres");
+        String password = passwordOrDefault(configuredPassword, environment, "postgres");
         String host = firstNonBlank(configuredHost, "localhost");
         String port = firstNonBlank(configuredPort, "5432");
 
@@ -54,12 +64,25 @@ public class AppConfig {
                 + hosts.stream().map(candidate -> candidate + ":" + port).collect(Collectors.joining(","))
                 + "/" + database + "?sslmode=disable";
 
+        return createDataSource(jdbcUrl, username, password);
+    }
+
+    private static DataSource createDataSource(String jdbcUrl, String username, String password) {
         return DataSourceBuilder.create()
                 .type(HikariDataSource.class)
                 .url(jdbcUrl)
                 .username(username)
-                .password(password == null ? "" : password)
+                .password(password)
                 .build();
+    }
+
+    private static String passwordOrDefault(
+            String configuredPassword, Environment environment, String fallbackPassword) {
+        if (!environment.containsProperty("DB_PASSWORD")) {
+            return fallbackPassword;
+        }
+        String password = firstNonBlank(configuredPassword);
+        return password == null ? "" : password;
     }
 
     private static String requiredConfigurationValue(
