@@ -11,15 +11,66 @@ import org.delcom.ifs25012springbootcsbot.usecase.*;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import com.zaxxer.hikari.HikariDataSource;
+
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** Composition root: seluruh wiring bean ada di sini. */
 @Configuration
 public class AppConfig {
+
+    @Bean
+    @Profile("!test")
+    public DataSource dataSource(Environment environment) {
+        String database = requiredEnvironmentValue(environment, "DB_NAME", "DB_DATABASE");
+        String username = requiredEnvironmentValue(environment, "DB_USERNAME", "DB_USER");
+        String password = firstNonBlank(environment.getProperty("DB_PASSWORD"));
+        String host = firstNonBlank(environment.getProperty("DB_HOST"), "127.0.0.1");
+        String port = firstNonBlank(environment.getProperty("DB_PORT"), "5432");
+
+        LinkedHashSet<String> hosts = new LinkedHashSet<>();
+        hosts.add(host);
+        hosts.add("127.0.0.1");
+        hosts.add("localhost");
+
+        String jdbcUrl = "jdbc:postgresql://"
+                + hosts.stream().map(candidate -> candidate + ":" + port).collect(Collectors.joining(","))
+                + "/" + database + "?sslmode=disable";
+
+        return DataSourceBuilder.create()
+                .type(HikariDataSource.class)
+                .url(jdbcUrl)
+                .username(username)
+                .password(password == null ? "" : password)
+                .build();
+    }
+
+    private static String requiredEnvironmentValue(Environment environment, String primaryName, String fallbackName) {
+        String value = firstNonBlank(environment.getProperty(primaryName), environment.getProperty(fallbackName));
+        if (value == null) {
+            throw new IllegalStateException("Set " + primaryName + " or " + fallbackName
+                    + " to configure the PostgreSQL connection");
+        }
+        return value;
+    }
+
+    private static String firstNonBlank(String... values) {
+        for (String value : values) {
+            if (value != null && !value.trim().isEmpty()) {
+                return value.trim();
+            }
+        }
+        return null;
+    }
 
     @Bean public IUserRepository userRepository(DataSource ds) {
         SchemaInitializer.initialize(ds);
