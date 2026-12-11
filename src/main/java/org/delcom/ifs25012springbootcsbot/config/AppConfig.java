@@ -15,7 +15,6 @@ import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
-import org.springframework.core.env.Environment;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import com.zaxxer.hikari.HikariDataSource;
@@ -30,12 +29,21 @@ public class AppConfig {
 
     @Bean
     @Profile("!test")
-    public DataSource dataSource(Environment environment) {
-        String database = requiredEnvironmentValue(environment, "DB_NAME", "DB_DATABASE");
-        String username = requiredEnvironmentValue(environment, "DB_USERNAME", "DB_USER");
-        String password = firstNonBlank(environment.getProperty("DB_PASSWORD"));
-        String host = firstNonBlank(environment.getProperty("DB_HOST"), "127.0.0.1");
-        String port = firstNonBlank(environment.getProperty("DB_PORT"), "5432");
+    public DataSource dataSource(
+            @Value("${DB_HOST:localhost}") String configuredHost,
+            @Value("${DB_PORT:5432}") String configuredPort,
+            @Value("${DB_NAME:${DB_DATABASE:pbo2026_csbot}}") String configuredDatabase,
+            @Value("${DB_DATABASE:pbo2026_csbot}") String databaseAlias,
+            @Value("${DB_USERNAME:${DB_USER:postgres}}") String configuredUsername,
+            @Value("${DB_USER:postgres}") String usernameAlias,
+            @Value("${DB_PASSWORD:postgres}") String configuredPassword) {
+        String database = requiredConfigurationValue(
+                configuredDatabase, databaseAlias, "DB_NAME", "DB_DATABASE");
+        String username = requiredConfigurationValue(
+                configuredUsername, usernameAlias, "DB_USERNAME", "DB_USER");
+        String password = firstNonBlank(configuredPassword);
+        String host = firstNonBlank(configuredHost, "localhost");
+        String port = firstNonBlank(configuredPort, "5432");
 
         LinkedHashSet<String> hosts = new LinkedHashSet<>();
         hosts.add(host);
@@ -54,8 +62,9 @@ public class AppConfig {
                 .build();
     }
 
-    private static String requiredEnvironmentValue(Environment environment, String primaryName, String fallbackName) {
-        String value = firstNonBlank(environment.getProperty(primaryName), environment.getProperty(fallbackName));
+    private static String requiredConfigurationValue(
+            String configuredValue, String fallbackValue, String primaryName, String fallbackName) {
+        String value = firstNonBlank(configuredValue, fallbackValue);
         if (value == null) {
             throw new IllegalStateException("Set " + primaryName + " or " + fallbackName
                     + " to configure the PostgreSQL connection");

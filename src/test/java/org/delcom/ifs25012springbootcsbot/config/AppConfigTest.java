@@ -2,7 +2,6 @@ package org.delcom.ifs25012springbootcsbot.config;
 
 import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.env.MockEnvironment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -11,16 +10,9 @@ class AppConfigTest {
 
     @Test
     void dataSourceTrimsPrimaryValuesAndAddsHostFailoverAndSslMode() {
-        MockEnvironment environment = new MockEnvironment()
-                .withProperty("DB_HOST", " db.internal ")
-                .withProperty("DB_PORT", " 5544 ")
-                .withProperty("DB_NAME", " catalog ")
-                .withProperty("DB_DATABASE", "ignored")
-                .withProperty("DB_USERNAME", " dbuser ")
-                .withProperty("DB_USER", "ignored")
-                .withProperty("DB_PASSWORD", " secret ");
-
-        try (HikariDataSource dataSource = (HikariDataSource) new AppConfig().dataSource(environment)) {
+        try (HikariDataSource dataSource = dataSource(
+                " db.internal ", " 5544 ", " catalog ", "ignored",
+                " dbuser ", "ignored", " secret ")) {
             assertEquals("jdbc:postgresql://db.internal:5544,127.0.0.1:5544,localhost:5544/catalog?sslmode=disable",
                     dataSource.getJdbcUrl());
             assertEquals("dbuser", dataSource.getUsername());
@@ -30,17 +22,9 @@ class AppConfigTest {
 
     @Test
     void dataSourceUsesFallbackNamesAndLoopbackDefaults() {
-        MockEnvironment environment = new MockEnvironment()
-                .withProperty("DB_HOST", " ")
-                .withProperty("DB_PORT", "")
-                .withProperty("DB_NAME", " ")
-                .withProperty("DB_DATABASE", " store ")
-                .withProperty("DB_USERNAME", "")
-                .withProperty("DB_USER", " user ")
-                .withProperty("DB_PASSWORD", " ");
-
-        try (HikariDataSource dataSource = (HikariDataSource) new AppConfig().dataSource(environment)) {
-            assertEquals("jdbc:postgresql://127.0.0.1:5432,localhost:5432/store?sslmode=disable",
+        try (HikariDataSource dataSource = dataSource(
+                " ", "", " ", " store ", "", " user ", " ")) {
+            assertEquals("jdbc:postgresql://localhost:5432,127.0.0.1:5432/store?sslmode=disable",
                     dataSource.getJdbcUrl());
             assertEquals("user", dataSource.getUsername());
             assertEquals("", dataSource.getPassword());
@@ -48,24 +32,44 @@ class AppConfigTest {
     }
 
     @Test
-    void dataSourceRequiresDatabaseName() {
-        MockEnvironment environment = new MockEnvironment()
-                .withProperty("DB_USERNAME", "user");
+    void dataSourceUsesConfiguredPlaceholderDefaults() {
+        try (HikariDataSource dataSource = dataSource(
+                "localhost", "5432", "", "pbo2026_csbot", "", "postgres", "postgres")) {
+            assertEquals("jdbc:postgresql://localhost:5432,127.0.0.1:5432/pbo2026_csbot?sslmode=disable",
+                    dataSource.getJdbcUrl());
+            assertEquals("postgres", dataSource.getUsername());
+            assertEquals("postgres", dataSource.getPassword());
+        }
+    }
 
+    @Test
+    void dataSourceTreatsNullPasswordAsEmpty() {
+        try (HikariDataSource dataSource = dataSource(
+                "localhost", "5432", "store", "pbo2026_csbot", "user", "postgres", null)) {
+            assertEquals("", dataSource.getPassword());
+        }
+    }
+
+    @Test
+    void dataSourceRequiresDatabaseName() {
         IllegalStateException exception = assertThrows(IllegalStateException.class,
-                () -> new AppConfig().dataSource(environment));
+                () -> dataSource("localhost", "5432", " ", " ", "user", "postgres", "postgres"));
 
         assertEquals("Set DB_NAME or DB_DATABASE to configure the PostgreSQL connection", exception.getMessage());
     }
 
     @Test
     void dataSourceRequiresUsername() {
-        MockEnvironment environment = new MockEnvironment()
-                .withProperty("DB_NAME", "store");
-
         IllegalStateException exception = assertThrows(IllegalStateException.class,
-                () -> new AppConfig().dataSource(environment));
+                () -> dataSource("localhost", "5432", "store", "pbo2026_csbot", " ", " ", "postgres"));
 
         assertEquals("Set DB_USERNAME or DB_USER to configure the PostgreSQL connection", exception.getMessage());
+    }
+
+    private HikariDataSource dataSource(
+            String host, String port, String database, String databaseAlias,
+            String username, String usernameAlias, String password) {
+        return (HikariDataSource) new AppConfig().dataSource(
+                host, port, database, databaseAlias, username, usernameAlias, password);
     }
 }
