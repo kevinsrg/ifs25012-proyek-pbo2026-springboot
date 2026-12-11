@@ -343,6 +343,11 @@ pipeline {
         // DEPLOY APPLICATION
         // ============================================================
         stage('Deploy Application') {
+            environment {
+                SITE_ID = 'd0f78f85-2836-4736-8d36-46bdac249686'
+                SITE_URL = 'https://ifs25012-proyek-pbo2026-springboot.s1if.cloud'
+            }
+
             agent {
                 docker {
                     image 'curlimages/curl:8.15.0'
@@ -358,6 +363,7 @@ pipeline {
                     echo "       START APPLICATION DEPLOYMENT"
                     echo "=========================================="
 
+                    echo "Deployment target: ${SITE_ID} (${SITE_URL})"
                     echo "Artifact URL:"
                     echo "${env.ARTIFACT_URL}"
 
@@ -377,7 +383,7 @@ pipeline {
                                 -H "Content-Type: application/json" \
                                 -d "{
                                     \\"token_access\\": \\"$DEPLOY_TOKEN\\",
-                                    \\"website_id\\": \\"$WEBSITE_ID\\",
+                                    \\"website_id\\": \\"$SITE_ID\\",
                                     \\"source_url\\": \\"$ARTIFACT_URL\\",
                                     \\"source_type\\": \\"jenkins\\"
                                 }"
@@ -425,7 +431,7 @@ pipeline {
                                     -H "Content-Type: application/json" \
                                     -d "{
                                         \\"token_access\\": \\"$DEPLOY_TOKEN\\",
-                                        \\"website_id\\": \\"$WEBSITE_ID\\"
+                                        \\"website_id\\": \\"$SITE_ID\\"
                                     }"
                             ''',
                             returnStdout: true
@@ -488,7 +494,7 @@ pipeline {
 
                             error(
                                 "Deployment gagal untuk website " +
-                                "${WEBSITE_ID}"
+                                "${SITE_ID}"
                             )
                         }
 
@@ -503,6 +509,7 @@ pipeline {
                     echo "=========================================="
                     echo "       DEPLOYMENT FINISHED"
                     echo "=========================================="
+                    echo "Website URL: ${SITE_URL}"
                 }
             }
         }
