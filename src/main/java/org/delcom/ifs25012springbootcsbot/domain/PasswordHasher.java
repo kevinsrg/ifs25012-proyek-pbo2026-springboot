@@ -9,8 +9,12 @@ public final class PasswordHasher {
     private PasswordHasher() {}
 
     public static String hash(String raw) {
+        return hash(raw, "SHA-256");
+    }
+
+    static String hash(String raw, String algorithm) {
         try {
-            byte[] d = MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8));
+            byte[] d = MessageDigest.getInstance(algorithm).digest(raw.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(d);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);

@@ -23,13 +23,16 @@ public class GeminiAiGateway implements IAiGateway {
     private static final Logger log = LoggerFactory.getLogger(GeminiAiGateway.class);
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String API_URL = "https://generativelanguage.googleapis.com/v1beta/models/";
-    private final HttpClient http = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(30))
-            .build();
+    private final HttpClient http;
     private final String apiKey;
     private final String model;
 
     public GeminiAiGateway(String apiKey, String model) {
+        this(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build(), apiKey, model);
+    }
+
+    GeminiAiGateway(HttpClient http, String apiKey, String model) {
+        this.http = http;
         this.apiKey = apiKey.trim();
         this.model = model.trim();
     }

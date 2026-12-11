@@ -40,7 +40,7 @@ Versi Java dan dependency utama mengikuti `pom.xml`: Java 25, Spring Boot 4.1.2,
 - Registrasi akun pengguna baru.
 - Login dengan username dan password.
 - Penyimpanan password menggunakan hash.
-- Sesi login melalui Vaadin session dan cookie bertanda tangan.
+- Sesi login melalui Vaadin session dan cookie browser bertanda tangan; login diminta kembali setelah sesi browser berakhir.
 - Pembatasan halaman dan fungsi berdasarkan role `ADMIN` dan `USER`.
 - Akun root administrator dibuat otomatis saat aplikasi pertama dijalankan.
 - Pengguna dapat mengubah nama lengkap, password, dan foto profil.

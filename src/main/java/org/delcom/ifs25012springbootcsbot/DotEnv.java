@@ -4,13 +4,17 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.Predicate;
 
 /** Memuat file .env ke System properties sebelum Spring Boot start. */
 public final class DotEnv {
     private DotEnv() {}
 
     public static void load() {
-        Path p = Path.of(".env");
+        load(Path.of(".env"), key -> System.getenv(key) != null);
+    }
+
+    static void load(Path p, Predicate<String> environmentContains) {
         if (!Files.exists(p)) return;
         try {
             for (String line : Files.readAllLines(p)) {
@@ -22,7 +26,7 @@ public final class DotEnv {
                         || (v.startsWith("'") && v.endsWith("'")))) {
                     v = v.substring(1, v.length() - 1).trim();
                 }
-                if (System.getenv(k) == null && System.getProperty(k) == null) System.setProperty(k, v);
+                if (!environmentContains.test(k) && System.getProperty(k) == null) System.setProperty(k, v);
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);

@@ -12,9 +12,15 @@ import java.util.UUID;
 public class FileStorage {
     private static final Set<String> ALLOWED = Set.of("png", "jpg", "jpeg", "gif", "webp");
     private final Path root;
+    private final Writer writer;
 
     public FileStorage(String dir) {
+        this(dir, Files::write);
+    }
+
+    FileStorage(String dir, Writer writer) {
         this.root = Path.of(dir).toAbsolutePath();
+        this.writer = writer;
         try { Files.createDirectories(root); } catch (IOException e) { throw new UncheckedIOException(e); }
     }
 
@@ -27,8 +33,13 @@ public class FileStorage {
         if (!ALLOWED.contains(ext)) throw new ValidationException("Format gambar harus png/jpg/gif/webp");
         if (data.length > 2_000_000) throw new ValidationException("Ukuran gambar maksimal 2 MB");
         String file = UUID.randomUUID() + "." + ext;
-        try { Files.write(root.resolve(file), data); }
+        try { writer.write(root.resolve(file), data); }
         catch (IOException e) { throw new DomainException("Gagal menyimpan file"); }
         return file;
+    }
+
+    @FunctionalInterface
+    interface Writer {
+        void write(Path path, byte[] data) throws IOException;
     }
 }

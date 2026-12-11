@@ -8,7 +8,7 @@ import com.vaadin.flow.server.VaadinSession;
 import jakarta.servlet.http.Cookie;
 import java.util.UUID;
 
-/** Sesi login: VaadinSession + cookie bertanda tangan (dipakai bila sesi server habis). */
+/** Sesi login: VaadinSession + cookie browser bertanda tangan untuk memulihkan sesi server. */
 public final class AuthSession {
     private static final String KEY = "csbot_user_id";
     private static final String LOGGED_OUT_KEY = "csbot_logged_out";
@@ -21,7 +21,7 @@ public final class AuthSession {
         VaadinSession s = VaadinSession.getCurrent();
         s.setAttribute(KEY, u.id());
         s.setAttribute(LOGGED_OUT_KEY, null);
-        cookie(u.id() + "." + sign(u.id()), 8 * 3600);
+        cookie(u.id() + "." + sign(u.id()), -1);
     }
 
     public static void logout() {
