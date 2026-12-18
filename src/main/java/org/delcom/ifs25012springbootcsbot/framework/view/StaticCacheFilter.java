@@ -5,6 +5,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpServletResponseWrapper;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -12,9 +14,11 @@ import java.io.IOException;
 
 /** Cache panjang untuk aset yang URL-nya berubah setiap kali isinya berubah. */
 @Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class StaticCacheFilter extends OncePerRequestFilter {
     private static final String HEADER = "Cache-Control";
     private static final String LONG_CACHE = "public, max-age=31536000, immutable";
+    private static final String NO_CACHE = "no-store";
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -30,7 +34,6 @@ public class StaticCacheFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
         response.setHeader(HEADER, LONG_CACHE);
-        // Vaadin menimpa Cache-Control saat mengirim file, jadi penimpaan itu diabaikan.
         chain.doFilter(request, new HttpServletResponseWrapper(response) {
             @Override
             public void setHeader(String name, String value) {
@@ -45,21 +48,25 @@ public class StaticCacheFilter extends OncePerRequestFilter {
             // Jangan sampai respons gagal ikut tersimpan setahun di browser.
             @Override
             public void setStatus(int status) {
-                if (status >= 400) super.setHeader(HEADER, "no-store");
+                if (status >= 400) super.setHeader(HEADER, NO_CACHE);
                 super.setStatus(status);
             }
 
             @Override
             public void sendError(int status) throws IOException {
-                super.setHeader(HEADER, "no-store");
+                super.setHeader(HEADER, NO_CACHE);
                 super.sendError(status);
             }
 
             @Override
             public void sendError(int status, String message) throws IOException {
-                super.setHeader(HEADER, "no-store");
+                super.setHeader(HEADER, NO_CACHE);
                 super.sendError(status, message);
             }
         });
+
+        int status = response.getStatus();
+        response.setHeader(HEADER, (status >= 200 && status < 300) || status == 304
+                ? LONG_CACHE : NO_CACHE);
     }
 }

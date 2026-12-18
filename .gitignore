@@ -17,6 +17,7 @@ yarn.lock
 bun.lockb
 .vaadin/
 .m2/
+src/main/bundles/
 *.mv.db
 *.trace.db
 *.log
