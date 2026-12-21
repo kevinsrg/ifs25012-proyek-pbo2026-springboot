@@ -8,7 +8,7 @@ import org.delcom.ifs25012springbootcsbot.usecase.UserUseCase;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.*;
 import java.util.Map;
@@ -30,7 +30,7 @@ public class UsersView extends VerticalLayout implements BeforeEnterObserver {
         grid.addComponentColumn(u -> new Button("Lihat obrolan", e -> UI.getCurrent().navigate("user-chats",
                 QueryParameters.simple(Map.of("userId", String.valueOf(u.id())))))).setHeader("Aksi");
         grid.setItems(users.list());
-        add(new H2("Daftar Pengguna"), grid);
+        add(new H1("Daftar Pengguna"), grid);
         setFlexGrow(1, grid);
     }
 

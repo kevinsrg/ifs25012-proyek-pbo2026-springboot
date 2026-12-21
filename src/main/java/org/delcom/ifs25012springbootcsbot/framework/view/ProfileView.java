@@ -10,7 +10,7 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.PasswordField;
@@ -60,7 +60,7 @@ public class ProfileView extends VerticalLayout {
         upload.setMaxFiles(1);
         upload.setAcceptedFileTypes("image/png", "image/jpeg", "image/gif", "image/webp");
 
-        VerticalLayout card = new VerticalLayout(new H2("Profil"), avatar, new Span("@" + user.username()),
+        VerticalLayout card = new VerticalLayout(new H1("Profil"), avatar, new Span("@" + user.username()),
                 name, pass, save, new Span("Ganti foto profil"), upload);
         card.addClassName("card");
         card.setMaxWidth("420px");

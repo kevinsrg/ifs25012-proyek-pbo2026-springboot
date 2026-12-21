@@ -10,6 +10,7 @@ import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -47,6 +48,7 @@ public class ChatView extends VerticalLayout {
         chat.clear(user.id());
         setSizeFull();
         list.addClassName("chat-list");
+        H1 heading = new H1("Obrolan Asisten Virtual");
         bar.setIndeterminate(true);
         bar.setVisible(false);
         input.setPlaceholder("Tanya produk, stok, pengiriman... (maks. 500 karakter)");
@@ -76,7 +78,7 @@ public class ChatView extends VerticalLayout {
         HorizontalLayout row = new HorizontalLayout(input, send, clear);
         row.addClassName("chat-controls");
         row.setWidthFull();
-        add(list, bar, quickReplies, row);
+        add(heading, list, bar, quickReplies, row);
         setFlexGrow(1, list);
 
         welcome();

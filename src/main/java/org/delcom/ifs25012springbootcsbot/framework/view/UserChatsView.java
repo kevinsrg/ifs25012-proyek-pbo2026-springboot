@@ -10,7 +10,7 @@ import org.delcom.ifs25012springbootcsbot.framework.auth.AuthSession;
 import org.delcom.ifs25012springbootcsbot.usecase.ChatUseCase;
 import org.delcom.ifs25012springbootcsbot.usecase.UserUseCase;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.*;
 import java.util.List;
@@ -45,7 +45,7 @@ public class UserChatsView extends VerticalLayout implements BeforeEnterObserver
             grid.addColumn(ChatMessage::content).setHeader("Pesan");
             grid.setItems(chat.history(target.id()));
             removeAll();
-            add(new H2("Obrolan: " + target.fullName() + " (hanya baca)"), grid);
+            add(new H1("Obrolan: " + target.fullName() + " (hanya baca)"), grid);
             setFlexGrow(1, grid);
         } catch (DomainException | NumberFormatException e) {
             Dialogs.toast("Pengguna tidak valid");

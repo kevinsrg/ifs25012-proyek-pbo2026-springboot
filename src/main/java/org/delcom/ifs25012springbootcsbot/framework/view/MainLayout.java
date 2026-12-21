@@ -9,7 +9,7 @@ import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.contextmenu.ContextMenu;
-import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -32,7 +32,7 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
     }
 
     private void build(User u) {
-        H1 title = new H1("Asisten Virtual Maju Jaya");
+        Span title = new Span("Asisten Virtual Maju Jaya");
         title.addClassName("app-brand-title");
         title.getStyle().set("font-size", "1.1em").set("margin", "0").set("min-width", "0")
                 .set("overflow", "hidden").set("text-overflow", "ellipsis");
@@ -61,6 +61,8 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         addToNavbar(bar);
 
         SideNav nav = new SideNav();
+        nav.getElement().setAttribute("role", "navigation");
+        nav.getElement().setAttribute("aria-label", "Navigasi utama");
         nav.addItem(new SideNavItem("Obrolan", "/", VaadinIcon.CHAT.create()));
         nav.addItem(new SideNavItem("Produk", "/products", VaadinIcon.PACKAGE.create()));
         if (u.role() == Role.ADMIN) nav.addItem(new SideNavItem("Pengguna", "/users", VaadinIcon.USERS.create()));

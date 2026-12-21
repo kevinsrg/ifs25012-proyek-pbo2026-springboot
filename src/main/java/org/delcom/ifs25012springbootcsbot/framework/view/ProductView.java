@@ -16,6 +16,7 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -137,7 +138,7 @@ public class ProductView extends VerticalLayout {
         grid.addComponentColumn(this::stockBadge).setHeader("Stok")
                 .setComparator(Comparator.comparingInt(Product::stock));
         if (admin) grid.addComponentColumn(this::actions).setHeader("Aksi").setWidth("200px").setFlexGrow(0);
-        add(toolbar, grid);
+        add(new H1("Produk"), toolbar, grid);
         setFlexGrow(1, grid);
         refresh();
     }
