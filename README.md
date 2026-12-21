@@ -10,8 +10,8 @@ Proyek ini dibuat sebagai **Proyek UAS Pemrograman Berorientasi Objek (PBO)**.
 
 | Keterangan | Data |
 |---|---|
-| Nama | **[Isi Nama Lengkap Kamu]** |
-| NIM | **[Isi NIM Kamu]** |
+| Nama | **[Kevin Siregar]** |
+| NIM | **[11S25012]** |
 | Mata Kuliah | Pemrograman Berorientasi Objek (PBO) |
 | Kegiatan | UAS 2026 |
 
